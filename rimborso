@@ -1,0 +1,51 @@
+import pandas as pd
+from io import BytesIO
+
+# Impostazioni
+tariffa_km = 0.45
+num_viaggi = 100
+
+# Creazione struttura dati
+colonne = ["Data", "Partenza", "Destinazione", "Motivo", "Km percorsi", "Pedaggio (€)", "Parcheggio (€)", "Totale viaggio (€)"]
+df = pd.DataFrame(columns=colonne)
+
+# Creazione di un foglio di riepilogo in fondo
+riepilogo = pd.DataFrame({
+    "Voce": [
+        "Totale Km percorsi",
+        "Totale pedaggi (€)",
+        "Totale parcheggi (€)",
+        f"Rimborso chilometrico (€ @ {tariffa_km:.2f}/km)",
+        "Totale complessivo da rimborsare (€)"
+    ],
+    "Valore": ["", "", "", "", ""]
+})
+
+# Scrittura nel file Excel con formattazione base
+output_path = "Rimborso_chilometrico_AudiQ2.xlsx"
+with pd.ExcelWriter(output_path, engine='xlsxwriter') as writer:
+    df.to_excel(writer, index=False, sheet_name='Rimborso chilometrico Audi Q2', startrow=1)
+    workbook = writer.book
+    worksheet = writer.sheets['Rimborso chilometrico Audi Q2']
+    
+    # Aggiunta titolo
+    worksheet.write('A1', 'MODULO DI RIMBORSO CHILOMETRICO E SPESE AUTO - AUDI Q2')
+    
+    # Impostazione larghezza colonne
+    worksheet.set_column('A:H', 20)
+    
+    # Inserimento tabella riepilogo dopo le 100 righe
+    riepilogo_start = len(df) + 4
+    for r_idx, row in riepilogo.iterrows():
+        worksheet.write(riepilogo_start + r_idx, 0, row["Voce"])
+        worksheet.write(riepilogo_start + r_idx, 1, row["Valore"])
+    
+    # Sezione firme
+    firma_start = riepilogo_start + len(riepilogo) + 3
+    worksheet.write(firma_start, 0, "Dichiaro che le informazioni riportate sono veritiere e che le spese sono state sostenute per motivi di servizio.")
+    worksheet.write(firma_start + 2, 0, "Firma del richiedente:")
+    worksheet.write(firma_start + 2, 3, "Data:")
+    worksheet.write(firma_start + 4, 0, "Approvazione responsabile:")
+    worksheet.write(firma_start + 4, 3, "Data:")
+
+print(f"File Excel creato con successo: {output_path}")
